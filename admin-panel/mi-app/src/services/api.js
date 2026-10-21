@@ -7,6 +7,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://precivox-backend.onrend
 export const api = axios.create({
   baseURL: API_URL,
   withCredentials: true, // Important for sending cookies with session info
+  timeout: 15000, // 15 seconds timeout to avoid infinite hanging
 });
 
 // Authentication endpoints, used by AuthContext
