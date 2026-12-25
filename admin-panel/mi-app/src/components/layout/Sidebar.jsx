@@ -15,6 +15,7 @@ const Sidebar = ({ onShowSupport }) => {
     'recetas': 'menu.recipes',
     'gastos': 'menu.expenses',
     'merma': 'menu.waste',
+    'storefront': 'menu.storefront',
   };
 
   // FIX: This object maps the module keys from the database (in Spanish)
@@ -28,6 +29,7 @@ const Sidebar = ({ onShowSupport }) => {
     recetas: '/recipes',
     gastos: '/expenses',
     merma: '/waste',
+    storefront: '/storefront-settings',
   };
 
   // This function returns the custom CSS classes from your App.css file.
@@ -65,11 +67,6 @@ const Sidebar = ({ onShowSupport }) => {
                 );
               })()}</li>
             ))}
-            <li>
-              <NavLink to="/storefront-settings" className={getNavLinkClass}>
-                🛍️ {t('menu.storefront')}
-              </NavLink>
-            </li>
             <hr />
             <li>
               {/* This remains a button as it triggers a modal, not a route change */}

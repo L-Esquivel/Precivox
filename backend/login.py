@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, current_app, url_for, redirect
 from flask_login import login_user, logout_user, login_required, current_user
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from models import User
 from extensions import limiter
 from db import get_db # 🟢 Import the new DB manager

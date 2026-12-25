@@ -4,6 +4,7 @@ from flask_login import LoginManager
 from dotenv import load_dotenv
 import os
 import re
+import datetime
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 # 1. 🟢 Import the new DB manager and other extensions
@@ -36,7 +37,9 @@ class FixPathMiddleware:
 # ==========================================
 # ️ SECURITY AND SESSION CONFIGURATION
 # ==========================================
-app.secret_key = os.getenv('SECRET_KEY', 'a-super-secret-key-for-development')
+app.secret_key = os.getenv('SECRET_KEY')
+if not app.secret_key:
+    raise ValueError("SECRET_KEY no está configurada. Defínela en las variables de entorno antes de iniciar la aplicación.")
 
 app.config.update(
     SESSION_COOKIE_SAMESITE='None',
@@ -44,7 +47,8 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     REMEMBER_COOKIE_SAMESITE='None',
     REMEMBER_COOKIE_SECURE=True,
-    REMEMBER_COOKIE_HTTPONLY=True
+    REMEMBER_COOKIE_HTTPONLY=True,
+    PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=2)
 )
 
 # ==========================================
@@ -174,8 +178,7 @@ app.register_blueprint(public_storefront_bp, url_prefix='/api/public/storefront'
 def index():
     return jsonify({
         "message": "Precivox Backend is running ✅",
-        "security": "Rate Limiting & OAuth Active",
-        "env": os.getenv('FLASK_ENV', 'development')
+        "security": "Rate Limiting & OAuth Active"
     })
 
 @app.route('/static/images/<path:filename>')
@@ -189,6 +192,10 @@ def add_header(response):
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0, max-age=0'
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '-1'
+    # Security headers
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     return response
 
 if __name__ == "__main__":

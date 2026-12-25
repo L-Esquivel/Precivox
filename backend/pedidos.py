@@ -377,20 +377,54 @@ def create_pedido_publico():
     # 💡 SAAS-IFICATION: Public orders are associated with the public tenant.
     tenant_id_publico = os.getenv('PUBLIC_TENANT_ID', 1)
     conn = get_db()
-    cursor = conn.cursor()
+    cursor = conn.cursor(cursor_factory=DictCursor)
     try:
+        items = data.get("items", [])
+        if not items:
+            return jsonify({"error": "El pedido debe contener al menos un producto"}), 400
+
+        # 1. Calcular el total en el backend para evitar manipulación de precios por el cliente.
+        order_total = 0
+        products_to_insert = []
+        for item in items:
+            producto_id = item.get("id_producto")
+            cantidad = item.get("cantidad")
+            if not producto_id or not cantidad or int(cantidad) <= 0:
+                continue
+
+            cursor.execute("SELECT precio FROM productos WHERE id_producto = %s AND tenant_id = %s", (producto_id, tenant_id_publico))
+            producto_data = cursor.fetchone()
+            if not producto_data:
+                return jsonify({"error": f"Producto con ID {producto_id} no encontrado"}), 404
+
+            precio_unitario = float(producto_data['precio'] or 0)
+            subtotal = precio_unitario * int(cantidad)
+            order_total += subtotal
+            products_to_insert.append({
+                "producto_id": producto_id,
+                "cantidad": cantidad,
+                "precio_unitario": precio_unitario,
+                "subtotal": subtotal
+            })
+
+        if not products_to_insert:
+            return jsonify({"error": "No se proporcionaron productos válidos en el pedido"}), 400
+
+        # 2. Insertar el pedido con el total calculado en el backend (no se confía en el cliente).
         cursor.execute("""
             INSERT INTO pedidos (usuario_id, telefono, direccion, total, estado, tenant_id)
             VALUES (%s, %s, %s, %s, 'pendiente', %s)
             RETURNING id_pedido
-        """, (data.get("usuario_id"), data.get("telefono"), data.get("direccion"), data.get("total", 0), tenant_id_publico))
+        """, (data.get("usuario_id"), data.get("telefono"), data.get("direccion"), order_total, tenant_id_publico))
         pedido_id = cursor.fetchone()[0]
 
-        for item in data.get("items", []):
+        # 3. Insertar los detalles con precios del backend.
+        for prod in products_to_insert:
             cursor.execute("""
                 INSERT INTO detalle_pedidos (pedido_id, producto_id, cantidad, precio_unitario, subtotal, tenant_id)
                 VALUES (%s, %s, %s, %s, %s, %s)
-            """, (pedido_id, item.get("id_producto"), item.get("cantidad"), item.get("precio"), item.get("subtotal"), tenant_id_publico))
+            """, (pedido_id, prod['producto_id'], prod['cantidad'], prod['precio_unitario'], prod['subtotal'], tenant_id_publico))
+
         conn.commit()
 
         # 🛡️ LOG: New incoming order
