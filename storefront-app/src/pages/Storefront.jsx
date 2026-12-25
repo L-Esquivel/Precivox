@@ -1,45 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import HeroSection from '../components/HeroSection';
-import ProductGrid from '../components/ProductGrid';
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://precivox-backend.onrender.com/api';
 
 const Storefront = () => {
   const { tenantSlug } = useParams();
-  const [sections, setSections] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [store, setStore] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchStorefrontData = async () => {
+    const loadStore = async () => {
+      if (!tenantSlug) return;
       try {
         setLoading(true);
-        // Fetch sections
-        const sectionsRes = await axios.get(`${API_URL}/public/storefront/${tenantSlug}`);
-        // Fetch products
-        const productsRes = await axios.get(`${API_URL}/public/storefront/${tenantSlug}/products`);
-        
-        setSections(sectionsRes.data);
-        setProducts(productsRes.data);
-      } catch (err) {
-        console.error('Error fetching storefront:', err);
+        const res = await fetch(`${API_URL}/public/storefront/${tenantSlug}`);
+        if (!res.ok) throw new Error('Store not found');
+        const data = await res.json();
+        setStore(data);
+      } catch (e) {
         setError('No se pudo cargar la tienda. Verifica que el enlace sea correcto.');
       } finally {
         setLoading(false);
       }
-    };
-
-    if (tenantSlug) {
-      fetchStorefrontData();
-    }
+    }, [tenantSlug]);
+    loadStore();
   }, [tenantSlug, API_URL]);
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'system-ui, sans-serif' }}>
         <h2>Cargando tienda...</h2>
       </div>
     );
@@ -47,24 +38,151 @@ const Storefront = () => {
 
   if (error) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif', color: 'red' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'system-ui, sans-serif', color: '#dc2626' }}>
         <h2>{error}</h2>
       </div>
     );
   }
 
-  // Render components dynamically based on section_type
+  if (!store) return null;
+
+  const { theme, sections, products } = store;
+
   const renderSection = (section) => {
     switch (section.section_type) {
       case 'hero':
-        return <HeroSection key={section.id} content={section.content} />;
-      case 'product_grid':
-        return <ProductGrid key={section.id} content={section.content} products={products} />;
-      case 'text_block':
         return (
-          <section key={section.id} style={{ padding: '4rem 2rem', maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
-            <h2>{section.content.title}</h2>
-            <p>{section.content.body}</p>
+          <section
+            key={section.id}
+            style={{
+              padding: '60px 20px',
+              textAlign: 'center',
+              backgroundColor: theme?.primary_color || '#667eea',
+              color: '#fff'
+            }}
+          >
+            {theme?.logo_url && (
+              <img src={theme.logo_url} alt="Logo" style={{ maxHeight: '50px', marginBottom: '16px' }} />
+            )}
+            <h1 style={{ margin: '0 0 12px', fontSize: '2.5rem', fontWeight: '700' }}>
+              {section.content?.title || theme?.store_name || 'Mi Tienda'}
+            </h1>
+            <p style={{ fontSize: '1.1rem', opacity: 0.9, maxWidth: '600px', margin: '0 auto' }}>
+              {section.content?.subtitle || 'Productos hechos con amor'}
+            </p>
+            {theme?.whatsapp_number && (
+              <a
+                href={`https://wa.me/${theme.whatsapp_number.replace(/\D/g, '')}`}
+                style={{
+                  display: 'inline-block',
+                  marginTop: '20px',
+                  padding: '12px 24px',
+                  backgroundColor: '#25d366',
+                  color: '#fff',
+                  textDecoration: 'none',
+                  borderRadius: '6px',
+                  fontWeight: '600'
+                }}
+              >
+                📱 Contactar por WhatsApp
+              </a>
+            )}
+          </section>
+        );
+      case 'products':
+        return (
+          <section key={section.id} style={{ padding: '40px 20px', maxWidth: '1200px', margin: '0 auto' }}>
+            <h2 style={{ textAlign: 'center', color: theme?.primary_color || '#333', marginBottom: '32px', fontSize: '1.75rem' }}>
+              {section.content?.title || 'Nuestros Productos'}
+            </h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '24px' }}>
+              {products.map((p) => (
+                <div
+                  key={p.id_producto}
+                  style={{
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '10px',
+                    padding: '16px',
+                    background: '#fff',
+                    display: 'flex',
+                    flexDirection: 'column'
+                  }}
+                >
+                  {p.imagen ? (
+                    <img
+                      src={p.imagen}
+                      alt={p.nombre}
+                      style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '6px', marginBottom: '12px' }}
+                    />
+                  ) : (
+                    <div style={{ width: '100%', height: '200px', background: '#f3f4f6', borderRadius: '6px', marginBottom: '12px' }} />
+                  )}
+                  <h3 style={{ margin: '0 0 6px', fontSize: '1.1rem', color: '#111827' }}>{p.nombre}</h3>
+                  {p.descripcion && (
+                    <p style={{ margin: '0 0 12px', fontSize: '0.9rem', color: '#6b7280' }}>{p.descripcion}</p>
+                  )}
+                  <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: theme?.primary_color || '#667eea' }}>
+                      ${Number(p.precio).toLocaleString()}
+                    </span>
+                    <button
+                      style={{
+                        background: theme?.primary_color || '#667eea',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '10px 16px',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontWeight: '600',
+                        fontSize: '0.9rem'
+                      }}
+                    >
+                      Agregar
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {products.length === 0 && (
+                <p style={{ textAlign: 'center', color: '#6b7280', marginTop: '24px' }}>
+                  No hay productos disponibles en este momento.
+                </p>
+              )}
+            </div>
+          </section>
+        );
+      case 'contact':
+        return (
+          <section
+            key={section.id}
+            style={{
+              padding: '40px 20px',
+              maxWidth: '800px',
+              margin: '0 auto',
+              backgroundColor: '#f8fafc',
+              borderRadius: '10px'
+            }}
+          >
+            <h2 style={{ color: theme?.primary_color || '#333', marginTop: 0, fontSize: '1.75rem' }}>
+              {section.content?.title || 'Contáctanos'}
+            </h2>
+            <p style={{ color: '#6b7280', lineHeight: '1.6' }}>
+              {section.content?.body || 'Estamos aquí para ayudarte con tu pedido.'}
+            </p>
+            {theme?.whatsapp_number && (
+              <p style={{ marginTop: '16px', fontWeight: '600' }}>
+                📱 WhatsApp: {theme.whatsapp_number}
+              </p>
+            )}
+            {theme?.instagram_url && (
+              <p style={{ fontWeight: '600' }}>
+                📷 Instagram: {theme.instagram_url}
+              </p>
+            )}
+            {theme?.facebook_url && (
+              <p style={{ fontWeight: '600' }}>
+                📘 Facebook: {theme.facebook_url}
+              </p>
+            )}
           </section>
         );
       default:
@@ -73,20 +191,35 @@ const Storefront = () => {
   };
 
   return (
-    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      {/* Dynamic Sections */}
-      {sections.length > 0 ? (
-        sections.map(renderSection)
-      ) : (
-        <div style={{ textAlign: 'center', padding: '4rem' }}>
-          <h2>Tienda en construcción</h2>
-          <p>Este negocio aún no ha configurado su página pública.</p>
+    <div style={{ fontFamily: theme?.font_family || 'system-ui, sans-serif' }}>
+      {/* Header / Hero from sections */}
+      <header style={{ position: 'sticky', top: 0, zIndex: 50 }}>
+        {sections.length > 0 ? sections.map(renderSection) : null}
+      </header>
+
+      {/* Fallback if no sections configured */}
+      {sections.length === 0 && (
+        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+          <h2 style={{ color: '#6b7280' }}>Tienda en construcción</h2>
+          <p style={{ color: '#9ca3af' }}>Este negocio aún no ha configurado su página pública.</p>
         </div>
       )}
-      
-      {/* Simple Footer */}
-      <footer style={{ backgroundColor: '#1f2937', color: '#9ca3af', padding: '2rem', textAlign: 'center', marginTop: '4rem' }}>
-        <p>&copy; {new Date().getFullYear()} Creado con Precivox</p>
+
+      <footer
+        style={{
+          backgroundColor: '#1f2937',
+          color: '#9ca3af',
+          padding: '32px 20px',
+          textAlign: 'center',
+          marginTop: '48px'
+        }}
+      >
+        <p style={{ margin: '0 0 8px', fontWeight: '600', color: '#fff' }}>
+          {theme?.store_name || 'Mi Tienda'}
+        </p>
+        <p style={{ margin: '0', fontSize: '0.875rem' }}>
+          © {new Date().getFullYear()} {theme?.store_name || 'Mi Tienda'}. Hecho con Precivox.
+        </p>
       </footer>
     </div>
   );
