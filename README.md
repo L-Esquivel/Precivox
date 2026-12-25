@@ -86,11 +86,18 @@ The core differentiator — a mathematical engine providing 100% visibility into
 - Automatic language detection from browser settings
 
 ### 🔐 Security & Authentication
-- Session-based authentication with **Flask-Login**
+- Session-based authentication with **Flask-Login** (2-hour session expiration)
 - **Google OAuth 2.0** social login via Authlib
 - Password recovery flow via **SendGrid** transactional emails
 - Role-based access control (RBAC): Super Admin, Admin, Client
-- API rate limiting with **Flask-Limiter**
+- API rate limiting with **Flask-Limiter** (Redis-backed storage)
+- **CSRF protection** via Origin/Referer validation on state-changing endpoints
+- **Password strength enforcement** (min 8 chars, uppercase, lowercase, digit, special char)
+- **Server-side price validation** on public order creation (no client-trusted totals)
+- **Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`
+- **SECRET_KEY** required as environment variable (no insecure default)
+- Image extension validation for static file serving (`png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`)
+- Audit logging for authentication and administrative actions
 
 ---
 
@@ -369,7 +376,7 @@ The backend exposes **17 RESTful blueprint modules** with over 60 endpoints:
 - [x] **Waste Tracking** — Forensic waste management with cost/revenue impact analysis
 - [x] **Tenant Branding** — Custom logos, colors, and social links per business
 - [ ] **Multi-Tenant Storefronts** — Dynamic, customizable public-facing pages *(in progress)*
-- [ ] **Security Audit** — End-to-end review of data isolation and RBAC
+- [x] **Security Audit** — End-to-end review of data isolation and RBAC *(completed)*
 - [ ] **Dockerization** — Full containerization for portable deployment
 - [ ] **Payment Gateway Integration** — Online payments for storefront orders
 
