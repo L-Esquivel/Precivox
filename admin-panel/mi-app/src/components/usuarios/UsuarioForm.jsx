@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const UserForm = ({ user, onSubmit, onClose }) => {
+const UserForm = ({ user, onSubmit, onClose, allowedRoles = ['cliente', 'empleado', 'admin'] }) => {
   const { t } = useTranslation();
   const [formData, setFormData] = useState({
     nombre: '',
@@ -9,7 +9,7 @@ const UserForm = ({ user, onSubmit, onClose }) => {
     password: '',
     telefono: '',
     direccion: '',
-    rol: 'cliente' // Default role
+    rol: allowedRoles.includes('cliente') ? 'cliente' : allowedRoles[0] // Default to first allowed role
   });
 
   useEffect(() => {
@@ -20,7 +20,7 @@ const UserForm = ({ user, onSubmit, onClose }) => {
         password: '',
         telefono: user.telefono || '',
         direccion: user.direccion || '',
-        rol: user.rol || 'cliente'
+        rol: allowedRoles.includes(user.rol) ? user.rol : (allowedRoles.includes('cliente') ? 'cliente' : allowedRoles[0])
       });
     }
   }, [user]);
@@ -127,9 +127,18 @@ const UserForm = ({ user, onSubmit, onClose }) => {
                       value={formData.rol}
                       onChange={handleChange}
                     >
-                      <option value="cliente">{t('usersList.form.role_customer')}</option>
-                      <option value="empleado">{t('usersList.form.role_employee')}</option>
-                      <option value="admin">{t('usersList.form.role_admin')}</option>
+                      {allowedRoles.map(role => {
+                        const labelKey = role === 'cliente'
+                          ? 'usersList.form.role_customer'
+                          : role === 'empleado'
+                            ? 'usersList.form.role_employee'
+                            : 'usersList.form.role_admin';
+                        return (
+                          <option key={role} value={role}>
+                            {t(labelKey)}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>

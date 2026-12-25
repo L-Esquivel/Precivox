@@ -1,17 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../context/AuthContext';
 import { usuariosService } from '../../services/usuariosService';
+import UsuarioForm from './UsuarioForm';
 // Assuming you have a CSS file for this component
-import './UsuariosList.css'; 
+import './UsuariosList.css';
+
+const ALLOWED_ROLES_BY_CREATOR = {
+  superadmin: ['cliente', 'empleado', 'admin'],
+  admin: ['cliente', 'empleado', 'admin'],
+  cliente: ['cliente']
+};
 
 const UsuariosList = () => {
   const { t } = useTranslation();
+  const { user: authUser } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState('');
+
+  // Determinar qué roles puede crear el usuario autenticado
+  const creatorRole = authUser?.rol || 'cliente';
+  const allowedRoles = ALLOWED_ROLES_BY_CREATOR[creatorRole] || ['cliente'];
 
   useEffect(() => {
     const loadUsers = async () => {
@@ -27,11 +40,11 @@ const UsuariosList = () => {
       }
     };
     loadUsers();
-  }, [t]); // Add t to dependency array as it's used in error message
+  }, [t]);
 
   const handleOpenModal = (user = null) => {
     setIsEditing(!!user);
-    setCurrentUser(user || { nombre: '', email: '', password: '', rol: 'cliente' });
+    setCurrentUser(user || { nombre: '', email: '', password: '', rol: allowedRoles[0] });
     setShowModal(true);
   };
 
@@ -39,6 +52,24 @@ const UsuariosList = () => {
     setShowModal(false);
     setCurrentUser(null);
     setError('');
+  };
+
+  const handleSave = async (formData) => {
+    try {
+      if (isEditing && currentUser?.id_usuario) {
+        await usuariosService.updateUser(currentUser.id_usuario, formData);
+      } else {
+        await usuariosService.createUser(formData);
+      }
+      setShowModal(false);
+      setCurrentUser(null);
+      setError('');
+      // Recargar lista para reflejar cambios
+      const data = await usuariosService.getUsers();
+      setUsuarios(data);
+    } catch (err) {
+      setError(err.message || t('usersList.errors.save_user'));
+    }
   };
 
   if (loading) {
@@ -95,32 +126,12 @@ const UsuariosList = () => {
               <h3>{isEditing ? t('usersList.edit_user') : t('usersList.add_user')}</h3>
               <button onClick={handleCloseModal} className="close-button">&times;</button>
             </div>
-            <form>
-              <div className="form-group">
-                <label>{t('usersList.form.name')}</label>
-                <input type="text" name="nombre" value={currentUser.nombre} />
-              </div>
-              <div className="form-group">
-                <label>{t('usersList.form.email')}</label>
-                <input type="email" name="email" value={currentUser.email} />
-              </div>
-              <div className="form-group">
-                <label>{t('usersList.form.password')}</label>
-                <input type="password" name="password" />
-                <small>{t('usersList.form.password_help')}</small>
-              </div>
-              <div className="form-group">
-                <label>{t('usersList.form.role')}</label>
-                <select name="rol" value={currentUser.rol}>
-                  <option value="admin">Admin</option>
-                  <option value="cliente">Client</option>
-                </select>
-              </div>
-              <div className="form-actions">
-                <button type="button" onClick={handleCloseModal}>{t('common.cancel')}</button>
-                <button type="submit">{t('common.save')}</button>
-              </div>
-            </form>
+            <UsuarioForm
+              user={currentUser}
+              allowedRoles={allowedRoles}
+              onSubmit={handleSave}
+              onClose={handleCloseModal}
+            />
           </div>
         </div>
       )}

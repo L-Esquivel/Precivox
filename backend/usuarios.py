@@ -65,6 +65,16 @@ def add_usuario():
     address = data.get("direccion")
     role       = data.get("rol", "cliente")
 
+    # 🛡️ Validar que el rol a crear esté permitido según el rol del creador
+    creator_role = str(current_user.rol).lower().strip() if current_user.rol else ""
+    allowed_roles_to_create = ['cliente', 'empleado', 'admin']
+
+    if creator_role == 'cliente':
+        return jsonify({"error": "Los clientes no pueden crear usuarios"}), 403
+
+    if role not in allowed_roles_to_create:
+        return jsonify({"error": "Rol no válido"}), 400
+
     if not name or not email:
         return jsonify({"error": "Nombre y correo son obligatorios"}), 400
 
@@ -122,6 +132,12 @@ def update_usuario(id):
     address = data.get("direccion")
     role       = data.get("rol")
     password  = data.get("password")
+
+    # 🛡️ Validar que el rol a asignar sea válido si se proporciona
+    if role is not None:
+        allowed_roles_to_create = ['cliente', 'empleado', 'admin']
+        if role not in allowed_roles_to_create:
+            return jsonify({"error": "Rol no válido"}), 400
 
     conn = get_db()
     try:
