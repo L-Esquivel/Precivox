@@ -181,8 +181,15 @@ def index():
         "security": "Rate Limiting & OAuth Active"
     })
 
+ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'}
+
+def _allowed_image(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
+
 @app.route('/static/images/<path:filename>')
 def serve_image(filename):
+    if not _allowed_image(filename):
+        return jsonify({"error": "Tipo de archivo no permitido"}), 403
     image_dir = os.path.join(app.root_path, 'static', 'images')
     return send_from_directory(image_dir, filename)
 

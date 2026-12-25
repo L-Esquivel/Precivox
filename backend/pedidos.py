@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request, current_app
 from flask_login import login_required, current_user
-from utils import admin_required, register_log # 🛡️ Import the audit log utility
+from utils import admin_required, register_log, csrf_required # 🛡️ Import the audit log utility
 from db import get_db # 🟢 Import the new DB manager
 from psycopg2.extras import DictCursor # 🟢 To get results as dictionaries
 import logging, datetime
@@ -188,6 +188,7 @@ def get_pedidos():
 
 @pedidos_bp.route("/", methods=["POST"])
 @admin_required
+@csrf_required
 def create_pedido_admin():
     """
     Allows an administrator to create a new order manually.
@@ -264,6 +265,7 @@ def create_pedido_admin():
 
 @pedidos_bp.route("/<int:id>/estado", methods=["PUT"])
 @admin_required # FIX: Security decorator added. Only admins can change the status.
+@csrf_required
 def update_estado_pedido(id):
     data = request.get_json()
     new_status = data.get("estado")
@@ -292,6 +294,7 @@ def update_estado_pedido(id):
 
 @pedidos_bp.route("/<int:id>", methods=["PUT"])
 @admin_required
+@csrf_required
 def update_pedido_admin(id):
     """
     Allows an administrator to update an existing order.
@@ -351,6 +354,7 @@ def update_pedido_admin(id):
 
 @pedidos_bp.route("/<int:id>", methods=["DELETE"])
 @admin_required
+@csrf_required
 def delete_pedido(id):
     tenant_id = current_user.tenant_id
     conn = get_db()
@@ -372,6 +376,7 @@ def delete_pedido(id):
 # ==================== PUBLIC ENDPOINTS 🌍 ====================
 
 @pedidos_bp.route("/public", methods=["POST"])
+@csrf_required
 def create_pedido_publico():
     data = request.get_json()
     # 💡 SAAS-IFICATION: Public orders are associated with the public tenant.

@@ -5,7 +5,7 @@ from models import User
 from extensions import limiter
 from db import get_db # 🟢 Import the new DB manager
 from psycopg2.extras import DictCursor # 🟢 To get results as dictionaries
-from utils import register_log
+from utils import register_log, validate_password_strength, csrf_required
 from authlib.integrations.flask_client import OAuth
 from itsdangerous import URLSafeTimedSerializer
 import os
@@ -90,6 +90,7 @@ def google_callback():
 
 @auth_bp.route("/login", methods=["POST"])
 @limiter.limit("5 per minute")
+@csrf_required
 def login():
     data = request.json
     email = data.get("email")
@@ -134,6 +135,7 @@ def login():
 
 @auth_bp.route("/forgot-password", methods=["POST"])
 @limiter.limit("3 per hour")
+@csrf_required
 def forgot_password():
     try:
         data = request.get_json()
@@ -200,6 +202,7 @@ def forgot_password():
         return jsonify({"error": "Internal server error"}), 500
 
 @auth_bp.route("/reset-password-confirm", methods=["POST"])
+@csrf_required
 def reset_password_confirm():
     data = request.get_json()
     token = data.get("token")
@@ -210,6 +213,11 @@ def reset_password_confirm():
         email = s.loads(token, salt='password-reset-salt', max_age=3600)
     except:
         return jsonify({"error": "The link has expired or is invalid"}), 400
+
+    # Validar fortaleza de la nueva contraseña
+    is_valid, pw_error = validate_password_strength(password)
+    if not is_valid:
+        return jsonify({"error": pw_error}), 400
 
     hashed_pw = generate_password_hash(password)
     conn = get_db()
@@ -228,6 +236,7 @@ def reset_password_confirm():
 # =========================
 
 @auth_bp.route("/public/login", methods=["POST"])
+@csrf_required
 def login_cliente():
     data = request.get_json()
     user = User.get_by_email(data.get("email"))
@@ -242,6 +251,7 @@ def login_cliente():
     return jsonify({"error": "Invalid credentials"}), 401
 
 @auth_bp.route("/public/registro", methods=["POST"])
+@csrf_required
 def registro_cliente():
     data = request.get_json()
     nombre = data.get("nombre")
@@ -250,6 +260,11 @@ def registro_cliente():
 
     if not nombre or not email or not password:
         return jsonify({"error": "Name, email, and password are required"}), 400
+
+    # Validar fortaleza de la contraseña
+    is_valid, pw_error = validate_password_strength(password)
+    if not is_valid:
+        return jsonify({"error": pw_error}), 400
 
     conn = get_db()
     try:
@@ -279,6 +294,7 @@ def registro_cliente():
 @auth_bp.route("/logout/", methods=["POST"]) # Handle trailing slash
 @auth_bp.route("/logout", methods=["POST"])
 @login_required
+@csrf_required
 def logout():
     register_log(f"Logged out")
     logout_user()
