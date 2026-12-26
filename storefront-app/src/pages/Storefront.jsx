@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://precivox-backend.onrender.com/api';
 
@@ -12,9 +11,13 @@ const Storefront = () => {
 
   useEffect(() => {
     const loadStore = async () => {
-      if (!tenantSlug) return;
+      if (!tenantSlug) {
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
+        setError('');
         const res = await fetch(`${API_URL}/public/storefront/${tenantSlug}`);
         if (!res.ok) throw new Error('Store not found');
         const data = await res.json();
@@ -24,7 +27,8 @@ const Storefront = () => {
       } finally {
         setLoading(false);
       }
-    }, [tenantSlug]);
+    };
+
     loadStore();
   }, [tenantSlug, API_URL]);
 
@@ -352,12 +356,10 @@ const Storefront = () => {
 
   return (
     <div style={{ fontFamily: theme?.font_family || 'system-ui, sans-serif' }}>
-      {/* Header / Hero from sections */}
       <header style={{ position: 'sticky', top: 0, zIndex: 50 }}>
         {sections.length > 0 ? sections.map(renderSection) : null}
       </header>
 
-      {/* Fallback if no sections configured */}
       {sections.length === 0 && (
         <div style={{ textAlign: 'center', padding: '60px 20px' }}>
           <h2 style={{ color: '#6b7280' }}>Tienda en construcción</h2>
