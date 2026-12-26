@@ -34,16 +34,18 @@ const Storefront = () => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'system-ui, sans-serif' }}>
-        <h2>Cargando tienda...</h2>
+      <div className="storefront-loading">
+        <div className="spinner"></div>
+        <p>Cargando tienda...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'system-ui, sans-serif', color: '#dc2626' }}>
-        <h2>{error}</h2>
+      <div className="storefront-error">
+        <h2>⚠️ {error}</h2>
+        <p>Si eres el dueño del negocio, configura tu tienda desde el panel de administración.</p>
       </div>
     );
   }
@@ -52,241 +54,165 @@ const Storefront = () => {
 
   const { theme, sections, products } = store;
 
+  const primaryColor = theme?.primary_color || '#6366f1';
+  const secondaryColor = theme?.secondary_color || '#a855f7';
+
   const renderSection = (section) => {
     switch (section.section_type) {
       case 'hero':
         return (
           <section
             key={section.id}
+            className="storefront-section hero-section"
             style={{
-              padding: '60px 20px',
-              textAlign: 'center',
-              backgroundColor: theme?.primary_color || '#667eea',
+              backgroundColor: theme?.primary_color || '#6366f1',
               color: '#fff'
             }}
           >
-            {theme?.logo_url && (
-              <img src={theme.logo_url} alt="Logo" style={{ maxHeight: '50px', marginBottom: '16px' }} />
-            )}
-            <h1 style={{ margin: '0 0 12px', fontSize: '2.5rem', fontWeight: '700' }}>
-              {section.content?.title || theme?.store_name || 'Mi Tienda'}
-            </h1>
-            <p style={{ fontSize: '1.1rem', opacity: 0.9, maxWidth: '600px', margin: '0 auto' }}>
-              {section.content?.subtitle || 'Productos hechos con amor'}
-            </p>
-            {theme?.whatsapp_number && (
-              <a
-                href={`https://wa.me/${theme.whatsapp_number.replace(/\D/g, '')}`}
-                style={{
-                  display: 'inline-block',
-                  marginTop: '20px',
-                  padding: '12px 24px',
-                  backgroundColor: '#25d366',
-                  color: '#fff',
-                  textDecoration: 'none',
-                  borderRadius: '6px',
-                  fontWeight: '600'
-                }}
-              >
-                📱 Contactar por WhatsApp
-              </a>
-            )}
+            <div className="hero-container">
+              {theme?.logo_url && (
+                <img src={theme.logo_url} alt="Logo" className="hero-logo" />
+              )}
+              <h1 className="hero-title">
+                {section.content?.title || theme?.store_name || 'Mi Tienda'}
+              </h1>
+              <p className="hero-subtitle">
+                {section.content?.subtitle || 'Productos hechos con amor'}
+              </p>
+              {theme?.whatsapp_number && (
+                <a
+                  href={`https://wa.me/${theme.whatsapp_number.replace(/\D/g, '')}`}
+                  className="btn-whatsapp"
+                >
+                  📱 Contactar por WhatsApp
+                </a>
+              )}
+            </div>
           </section>
         );
       case 'products':
         return (
-          <section key={section.id} style={{ padding: '40px 20px', maxWidth: '1200px', margin: '0 auto' }}>
-            <h2 style={{ textAlign: 'center', color: theme?.primary_color || '#333', marginBottom: '32px', fontSize: '1.75rem' }}>
-              {section.content?.title || 'Nuestros Productos'}
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '24px' }}>
+          <section key={section.id} className="storefront-section products-section">
+            <div className="section-header">
+              <h2>{section.content?.title || 'Nuestros Productos'}</h2>
+              {section.content?.subtitle && <p>{section.content.subtitle}</p>}
+            </div>
+            <div className="products-grid">
               {products.map((p) => (
-                <div
-                  key={p.id_producto}
-                  style={{
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '10px',
-                    padding: '16px',
-                    background: '#fff',
-                    display: 'flex',
-                    flexDirection: 'column'
-                  }}
-                >
-                  {p.imagen ? (
-                    <img
-                      src={p.imagen}
-                      alt={p.nombre}
-                      style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '6px', marginBottom: '12px' }}
-                    />
-                  ) : (
-                    <div style={{ width: '100%', height: '200px', background: '#f3f4f6', borderRadius: '6px', marginBottom: '12px' }} />
-                  )}
-                  <h3 style={{ margin: '0 0 6px', fontSize: '1.1rem', color: '#111827' }}>{p.nombre}</h3>
-                  {p.descripcion && (
-                    <p style={{ margin: '0 0 12px', fontSize: '0.9rem', color: '#6b7280' }}>{p.descripcion}</p>
-                  )}
-                  <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: theme?.primary_color || '#667eea' }}>
-                      ${Number(p.precio).toLocaleString()}
-                    </span>
-                    <button
-                      style={{
-                        background: theme?.primary_color || '#667eea',
-                        color: '#fff',
-                        border: 'none',
-                        padding: '10px 16px',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontWeight: '600',
-                        fontSize: '0.9rem'
-                      }}
-                    >
-                      Agregar
-                    </button>
+                <div key={p.id_producto} className="product-card">
+                  <div className="product-image">
+                    {p.imagen ? (
+                      <img src={p.imagen} alt={p.nombre} />
+                    ) : (
+                      <div className="product-placeholder">
+                        <span>📦</span>
+                      </div>
+                    )}
+                    <span className="product-badge">Nuevo</span>
+                  </div>
+                  <div className="product-info">
+                    <h3>{p.nombre}</h3>
+                    {p.descripcion && <p>{p.descripcion}</p>}
+                    <div className="product-footer">
+                      <span className="product-price">${Number(p.precio).toLocaleString()}</span>
+                      <button className="btn-add">Agregar</button>
+                    </div>
                   </div>
                 </div>
               ))}
               {products.length === 0 && (
-                <p style={{ textAlign: 'center', color: '#6b7280', marginTop: '24px' }}>
-                  No hay productos disponibles en este momento.
-                </p>
+                <p className="no-products">No hay productos disponibles en este momento.</p>
               )}
             </div>
           </section>
         );
       case 'contact':
         return (
-          <section
-            key={section.id}
-            style={{
-              padding: '40px 20px',
-              maxWidth: '800px',
-              margin: '0 auto',
-              backgroundColor: '#f8fafc',
-              borderRadius: '10px'
-            }}
-          >
-            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-              <h2 style={{ color: theme?.primary_color || '#333', margin: '0 0 12px', fontSize: '1.75rem' }}>
-                {section.content?.title || 'Contáctanos'}
-              </h2>
-              {section.content?.subtitle && (
-                <p style={{ color: '#6b7280', margin: '0', fontSize: '1rem' }}>{section.content.subtitle}</p>
-              )}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {section.content?.address && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
-                  <span style={{ fontSize: '1.2rem' }}>📍</span>
-                  <div>
-                    <div style={{ fontWeight: '600', color: '#111827' }}>{t('storefront.contact.address', 'Dirección')}</div>
-                    <div style={{ color: '#6b7280', fontSize: '0.9rem' }}>{section.content.address}</div>
+          <section key={section.id} className="storefront-section contact-section">
+            <div className="contact-container">
+              <div className="contact-content">
+                <h2>{section.content?.title || 'Contáctanos'}</h2>
+                {section.content?.subtitle && <p>{section.content.subtitle}</p>}
+              </div>
+              <div className="contact-details">
+                {section.content?.address && (
+                  <div className="contact-item">
+                    <span className="contact-icon">📍</span>
+                    <div>
+                      <strong>Dirección</strong>
+                      <span>{section.content.address}</span>
+                    </div>
                   </div>
-                </div>
-              )}
-              {section.content?.phone && (
-                <a
-                  href={`tel:${section.content.phone.replace(/\D/g, '')}`}
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', textDecoration: 'none', color: '#111827' }}
-                >
-                  <span style={{ fontSize: '1.2rem' }}>📞</span>
-                  <div>
-                    <div style={{ fontWeight: '600', color: '#111827' }}>{t('storefront.contact.phone', 'Teléfono')}</div>
-                    <div style={{ color: '#6b7280', fontSize: '0.9rem' }}>{section.content.phone}</div>
-                  </div>
-                </a>
-              )}
-              {section.content?.email && (
-                <a
-                  href={`mailto:${section.content.email}`}
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', textDecoration: 'none', color: '#111827' }}
-                >
-                  <span style={{ fontSize: '1.2rem' }}>✉️</span>
-                  <div>
-                    <div style={{ fontWeight: '600', color: '#111827' }}>{t('storefront.contact.email', 'Correo Electrónico')}</div>
-                    <div style={{ color: '#6b7280', fontSize: '0.9rem' }}>{section.content.email}</div>
-                  </div>
-                </a>
-              )}
-              {section.content?.whatsapp && (
-                <a
-                  href={`https://wa.me/${section.content.whatsapp.replace(/\D/g, '')}`}
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#25d366', borderRadius: '8px', textDecoration: 'none', color: '#fff', fontWeight: '600' }}
-                >
-                  <span style={{ fontSize: '1.2rem' }}>📱</span>
-                  <div>
-                    <div style={{ color: '#fff' }}>{t('storefront.contact.whatsapp', 'WhatsApp')}</div>
-                    <div style={{ color: '#fff', opacity: 0.9, fontSize: '0.9rem' }}>{section.content.whatsapp}</div>
-                  </div>
-                </a>
-              )}
-              {section.content?.instagram && (
-                <a
-                  href={`https://instagram.com/${section.content.instagram.replace(/^@/, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', textDecoration: 'none', color: '#111827' }}
-                >
-                  <span style={{ fontSize: '1.2rem' }}>📷</span>
-                  <div>
-                    <div style={{ fontWeight: '600', color: '#111827' }}>{t('storefront.contact.instagram', 'Instagram')}</div>
-                    <div style={{ color: '#6b7280', fontSize: '0.9rem' }}>{section.content.instagram}</div>
-                  </div>
-                </a>
-              )}
-              {section.content?.facebook && (
-                <a
-                  href={`https://facebook.com/${section.content.facebook.replace(/^@/, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', textDecoration: 'none', color: '#111827' }}
-                >
-                  <span style={{ fontSize: '1.2rem' }}>📘</span>
-                  <div>
-                    <div style={{ fontWeight: '600', color: '#111827' }}>{t('storefront.contact.facebook', 'Facebook')}</div>
-                    <div style={{ color: '#6b7280', fontSize: '0.9rem' }}>{section.content.facebook}</div>
-                  </div>
-                </a>
-              )}
-              {!section.content?.address && !section.content?.phone && !section.content?.email && !section.content?.whatsapp && !section.content?.instagram && !section.content?.facebook && (
-                <div style={{ textAlign: 'center', color: '#9ca3af', padding: '24px' }}>
-                  {t('storefront.contact.no_info', 'Aún no hay información de contacto configurada.')}
-                </div>
-              )}
+                )}
+                {section.content?.phone && (
+                  <a href={`tel:${section.content.phone.replace(/\D/g, '')}`} className="contact-item">
+                    <span className="contact-icon">📞</span>
+                    <div>
+                      <strong>Teléfono</strong>
+                      <span>{section.content.phone}</span>
+                    </div>
+                  </a>
+                )}
+                {section.content?.email && (
+                  <a href={`mailto:${section.content.email}`} className="contact-item">
+                    <span className="contact-icon">✉️</span>
+                    <div>
+                      <strong>Correo Electrónico</strong>
+                      <span>{section.content.email}</span>
+                    </div>
+                  </a>
+                )}
+                {section.content?.whatsapp && (
+                  <a href={`https://wa.me/${section.content.whatsapp.replace(/\D/g, '')}`} className="contact-item contact-whatsapp">
+                    <span className="contact-icon">📱</span>
+                    <div>
+                      <strong>WhatsApp</strong>
+                      <span>{section.content.whatsapp}</span>
+                    </div>
+                  </a>
+                )}
+                {section.content?.instagram && (
+                  <a href={`https://instagram.com/${section.content.instagram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="contact-item">
+                    <span className="contact-icon">📷</span>
+                    <div>
+                      <strong>Instagram</strong>
+                      <span>{section.content.instagram}</span>
+                    </div>
+                  </a>
+                )}
+                {section.content?.facebook && (
+                  <a href={`https://facebook.com/${section.content.facebook.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="contact-item">
+                    <span className="contact-icon">📘</span>
+                    <div>
+                      <strong>Facebook</strong>
+                      <span>{section.content.facebook}</span>
+                    </div>
+                  </a>
+                )}
+                {!section.content?.address && !section.content?.phone && !section.content?.email && !section.content?.whatsapp && !section.content?.instagram && !section.content?.facebook && (
+                  <p className="no-contact">Aún no hay información de contacto configurada.</p>
+                )}
+              </div>
             </div>
           </section>
         );
       case 'gallery':
         return (
-          <section
-            key={section.id}
-            style={{
-              padding: '40px 20px',
-              maxWidth: '1200px',
-              margin: '0 auto'
-            }}
-          >
-            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-              <h2 style={{ color: theme?.primary_color || '#333', margin: '0 0 12px', fontSize: '1.75rem' }}>
-                {section.content?.title || 'Galería'}
-              </h2>
-              {section.content?.subtitle && (
-                <p style={{ color: '#6b7280', margin: '0', fontSize: '1rem' }}>{section.content.subtitle}</p>
-              )}
+          <section key={section.id} className="storefront-section gallery-section">
+            <div className="section-header">
+              <h2>{section.content?.title || 'Galería'}</h2>
+              {section.content?.subtitle && <p>{section.content.subtitle}</p>}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+            <div className="gallery-grid">
               {section.content?.imageUrl && (
-                <div style={{ position: 'relative', borderRadius: '10px', overflow: 'hidden', background: '#f3f4f6', aspectRatio: '1' }}>
-                  <img
-                    src={section.content.imageUrl}
-                    alt="Galería"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
+                <div className="gallery-item">
+                  <img src={section.content.imageUrl} alt="Galería" />
                 </div>
               )}
               {!section.content?.imageUrl && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '200px', background: '#f3f4f6', borderRadius: '10px', color: '#9ca3af' }}>
-                  {t('storefront.contact.no_info', 'Aún no hay imágenes en la galería.')}
+                <div className="gallery-empty">
+                  <span>🖼️</span>
+                  <p>Aún no hay imágenes en la galería.</p>
                 </div>
               )}
             </div>
@@ -294,59 +220,28 @@ const Storefront = () => {
         );
       case 'about_us':
         return (
-          <section
-            key={section.id}
-            style={{
-              padding: '40px 20px',
-              maxWidth: '800px',
-              margin: '0 auto',
-              backgroundColor: '#f8fafc',
-              borderRadius: '10px'
-            }}
-          >
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-              <h2 style={{ color: theme?.primary_color || '#333', margin: '0 0 12px', fontSize: '1.75rem' }}>
-                {section.content?.title || 'Sobre Nosotros'}
-              </h2>
-              {section.content?.subtitle && (
-                <p style={{ color: '#6b7280', margin: '0', fontSize: '1rem' }}>{section.content.subtitle}</p>
-              )}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
-              {section.content?.imageUrl && (
-                <img
-                  src={section.content.imageUrl}
-                  alt="Sobre Nosotros"
-                  style={{ width: '300px', height: '300px', objectFit: 'cover', borderRadius: '10px' }}
-                />
-              )}
-              <div style={{ flex: 1 }}>
-                <p style={{ color: '#4b5563', lineHeight: '1.8', fontSize: '1rem' }}>
-                  {section.content?.body || 'Nos apasiona ofrecer lo mejor a nuestros clientes.'}
-                </p>
+          <section key={section.id} className="storefront-section about-section">
+            <div className="about-container">
+              <div className="about-content">
+                <h2>{section.content?.title || 'Sobre Nosotros'}</h2>
+                {section.content?.subtitle && <p>{section.content.subtitle}</p>}
+                <p>{section.content?.body || 'Nos apasiona ofrecer lo mejor a nuestros clientes.'}</p>
               </div>
+              {section.content?.imageUrl && (
+                <div className="about-image">
+                  <img src={section.content.imageUrl} alt="Sobre Nosotros" />
+                </div>
+              )}
             </div>
           </section>
         );
       case 'text_block':
         return (
-          <section
-            key={section.id}
-            style={{
-              padding: '40px 20px',
-              maxWidth: '800px',
-              margin: '0 auto',
-              textAlign: 'center'
-            }}
-          >
-            {section.content?.title && (
-              <h2 style={{ color: theme?.primary_color || '#333', margin: '0 0 12px', fontSize: '1.75rem' }}>
-                {section.content.title}
-              </h2>
-            )}
-            <p style={{ color: '#4b5563', lineHeight: '1.8', fontSize: '1rem', maxWidth: '700px', margin: '0 auto' }}>
-              {section.content?.body || ''}
-            </p>
+          <section key={section.id} className="storefront-section text-section">
+            <div className="text-container">
+              {section.content?.title && <h2>{section.content.title}</h2>}
+              <p>{section.content?.body || ''}</p>
+            </div>
           </section>
         );
       default:
@@ -355,33 +250,27 @@ const Storefront = () => {
   };
 
   return (
-    <div style={{ fontFamily: theme?.font_family || 'system-ui, sans-serif' }}>
-      <header style={{ position: 'sticky', top: 0, zIndex: 50 }}>
+    <div className="storefront-app" style={{ fontFamily: theme?.font_family || 'Inter, sans-serif' }}>
+      <header className="storefront-header">
         {sections.length > 0 ? sections.map(renderSection) : null}
       </header>
 
       {sections.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-          <h2 style={{ color: '#6b7280' }}>Tienda en construcción</h2>
-          <p style={{ color: '#9ca3af' }}>Este negocio aún no ha configurado su página pública.</p>
+        <div className="storefront-empty">
+          <h2>Tienda en construcción</h2>
+          <p>Este negocio aún no ha configurado su página pública.</p>
         </div>
       )}
 
-      <footer
-        style={{
-          backgroundColor: '#1f2937',
-          color: '#9ca3af',
-          padding: '32px 20px',
-          textAlign: 'center',
-          marginTop: '48px'
-        }}
-      >
-        <p style={{ margin: '0 0 8px', fontWeight: '600', color: '#fff' }}>
-          {theme?.store_name || 'Mi Tienda'}
-        </p>
-        <p style={{ margin: '0', fontSize: '0.875rem' }}>
-          © {new Date().getFullYear()} {theme?.store_name || 'Mi Tienda'}. Hecho con Precivox.
-        </p>
+      <footer className="storefront-footer">
+        <div className="footer-content">
+          <div className="footer-brand">
+            <strong>{theme?.store_name || 'Mi Tienda'}</strong>
+          </div>
+          <p className="footer-copy">
+            © {new Date().getFullYear()} {theme?.store_name || 'Mi Tienda'}. Hecho con Precivox.
+          </p>
+        </div>
       </footer>
     </div>
   );
