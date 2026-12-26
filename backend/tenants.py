@@ -130,6 +130,48 @@ def update_tenant(tenant_id):
         current_app.logger.error(f"Error en update_tenant: {e}")
         return jsonify({"error": "Error updating the tenant"}), 500
 
+@tenants_bp.route("/<int:tenant_id>/slug", methods=["PATCH"])
+@login_required
+@superadmin_required
+@csrf_required
+def update_tenant_slug(tenant_id):
+    """
+    Update the slug for an existing tenant.
+    Only accessible by Super Admin.
+    """
+    data = request.json
+    new_slug = data.get('slug')
+
+    if not new_slug:
+        return jsonify({"error": "Slug is required"}), 400
+
+    # Validar formato del slug
+    if not re.match(r'^[a-z0-9-]+$', new_slug):
+        return jsonify({"error": "Slug must contain only lowercase letters, numbers, and hyphens"}), 400
+
+    conn = get_db()
+    try:
+        with conn.cursor(cursor_factory=DictCursor) as cursor:
+            # Verificar que el tenant existe
+            cursor.execute("SELECT id_tenant FROM tenants WHERE id_tenant = %s", (tenant_id,))
+            if not cursor.fetchone():
+                return jsonify({"error": "Tenant not found"}), 404
+
+            # Verificar que el slug no esté en uso por otro tenant
+            cursor.execute("SELECT id_tenant FROM tenants WHERE slug = %s AND id_tenant != %s", (new_slug, tenant_id))
+            if cursor.fetchone():
+                return jsonify({"error": "Slug already in use by another tenant"}), 409
+
+            cursor.execute("UPDATE tenants SET slug = %s WHERE id_tenant = %s", (new_slug, tenant_id))
+            conn.commit()
+            register_log(f"Superadmin updated slug for tenant {tenant_id} to {new_slug}")
+            return jsonify({"message": "Slug updated successfully", "slug": new_slug})
+    except Exception as e:
+        conn.rollback()
+        current_app.logger.error(f"Error en update_tenant_slug: {e}", exc_info=True)
+        return jsonify({"error": "Error updating slug"}), 500
+
+
 @tenants_bp.route("/<int:tenant_id>", methods=["DELETE"])
 @login_required
 @superadmin_required

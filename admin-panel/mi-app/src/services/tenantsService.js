@@ -96,6 +96,26 @@ export const tenantsAPI = {
     }
   },
 
+  // --- Tenant Slug Management (Super Admin) ---
+
+  async updateSlug(id, data) {
+    try {
+      const response = await fetch(`${API_URL}/${id}/slug`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Error updating slug');
+      }
+      return responseData;
+    } catch (error) {
+      throw error;
+    }
+  },
+
   // --- Tenant User Management (Super Admin) ---
 
   async getUsers(id) {
