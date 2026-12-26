@@ -4,6 +4,20 @@ from db import get_db
 from psycopg2.extras import DictCursor
 from utils import superadmin_required, csrf_required
 from werkzeug.security import generate_password_hash
+import re
+import unicodedata
+
+
+def generate_slug(name):
+    """Genera un slug amigable para URL a partir del nombre del tenant."""
+    if not name:
+        return ""
+    # Normalizar: quitar tildes y caracteres especiales
+    slug = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode('ascii')
+    slug = slug.lower().strip()
+    slug = re.sub(r'[^a-z0-9\s-]', '', slug)
+    slug = re.sub(r'[\s-]+', '-', slug)
+    return slug.strip('-')
 
 tenants_bp = Blueprint("tenants_bp", __name__, url_prefix="/tenants")
 
@@ -18,7 +32,7 @@ def get_all_tenants():
     conn = get_db()
     try:
         with conn.cursor(cursor_factory=DictCursor) as cursor:
-            cursor.execute("SELECT id_tenant, nombre, created_at FROM tenants ORDER BY created_at DESC")
+            cursor.execute("SELECT id_tenant, nombre, slug, created_at FROM tenants ORDER BY created_at DESC")
             tenants_raw = cursor.fetchall()
             # Explicitly convert results to a list of dictionaries
             # to ensure consistent and predictable JSON serialization.
@@ -48,8 +62,19 @@ def create_tenant_with_admin():
     conn = get_db()
     try:
         with conn.cursor(cursor_factory=DictCursor) as cursor:
-            # 1. Create the Tenant
-            cursor.execute("INSERT INTO tenants (nombre) VALUES (%s) RETURNING id_tenant", (tenant_name,))
+            # 1. Generate slug from tenant name and ensure uniqueness
+            base_slug = generate_slug(tenant_name)
+            slug = base_slug
+            counter = 1
+            while True:
+                cursor.execute("SELECT id_tenant FROM tenants WHERE slug = %s", (slug,))
+                if not cursor.fetchone():
+                    break
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+
+            # 2. Create the Tenant with slug
+            cursor.execute("INSERT INTO tenants (nombre, slug) VALUES (%s, %s) RETURNING id_tenant", (tenant_name, slug))
             tenant_id = cursor.fetchone()[0]
 
             # 2. Create the Admin user for that Tenant

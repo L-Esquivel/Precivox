@@ -37,6 +37,7 @@ schema = '''
 CREATE TABLE tenants (
     id_tenant SERIAL PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
