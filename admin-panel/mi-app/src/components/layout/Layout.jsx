@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import SupportModal from '../support/SupportModal';
@@ -11,6 +11,19 @@ const Layout = () => {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem('precivox-theme');
+    return saved ? saved === 'dark' : false;
+  });
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme', 'dark');
+    }
+    localStorage.setItem('precivox-theme', isDarkMode ? 'dark' : 'light');
+  }, [isDarkMode]);
 
   return (
     <div className="app">
@@ -29,6 +42,13 @@ const Layout = () => {
                   </span>
                   <LanguageSwitcher />
                 </div>
+                <button
+                  className="theme-toggle"
+                  onClick={() => setIsDarkMode(!isDarkMode)}
+                  title={isDarkMode ? t('logout') : 'Modo oscuro'}
+                >
+                  {isDarkMode ? '☀️' : '🌙'}
+                </button>
                 <button className="logout-btn" onClick={logout}>🚪 {t('logout')}</button>
               </>
             )}
