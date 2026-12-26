@@ -15,6 +15,7 @@ const StorefrontSettings = () => {
   const [error, setError] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingSection, setEditingSection] = useState(null);
+  const [publicUrl, setPublicUrl] = useState('');
 
   // Store the original sections order to revert on API error
   useEffect(() => {
@@ -36,8 +37,15 @@ const StorefrontSettings = () => {
       }
     };
 
+    // Build the public URL if we have a slug
+    const slug = user?.tenant_slug;
+    if (slug) {
+      const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || window.location.origin.replace('admin', 'storefront');
+      setPublicUrl(`${storefrontUrl}/tienda/${slug}`);
+    }
+
     fetchSections();
-  }, [t]); // t is a stable function, but it's good practice to include it.
+  }, [t, user]); // t is a stable function, but it's good practice to include it.
 
   const handleCreateSection = async (sectionType) => {
     try {
@@ -82,11 +90,19 @@ const StorefrontSettings = () => {
   };
 
   const handleViewLive = () => {
-    if (user && user.tenant_slug) {
-      const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || 'http://localhost:5174'; // Default to a different port for local dev
-      const liveUrl = `${storefrontUrl}/tienda/${user.tenant_slug}`;
-      window.open(liveUrl, '_blank');
+    const slug = user?.tenant_slug;
+    if (!slug) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Sin slug configurado',
+        text: 'Este tenant aún no tiene un identificador de URL. Contacta al superadministrador.',
+        confirmButtonText: 'Entendido'
+      });
+      return;
     }
+    const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || 'http://localhost:5174';
+    const liveUrl = `${storefrontUrl}/tienda/${slug}`;
+    window.open(liveUrl, '_blank');
   };
 
   const handleToggleVisibility = async (section) => {
@@ -208,6 +224,25 @@ const StorefrontSettings = () => {
             </div>
           </div>
           <div className="card-body">
+            {publicUrl && (
+              <div className="alert alert-info mb-3" style={{ fontSize: '0.9rem' }}>
+                <div className="d-flex justify-content-between align-items-start">
+                  <div>
+                    <strong>{t('storefront.settings.public_url', 'Tu Tienda Pública:')}</strong><br />
+                    <small className="text-muted">{publicUrl}</small>
+                  </div>
+                  <button
+                    className="btn btn-outline-primary btn-sm ms-3"
+                    onClick={() => {
+                      navigator.clipboard.writeText(publicUrl);
+                      Swal.fire({ icon: 'success', title: 'Copiado', text: 'URL copiada al portapapeles', timer: 1500, showConfirmButton: false });
+                    }}
+                  >
+                    📋 Copiar
+                  </button>
+                </div>
+              </div>
+            )}
             <p className="text-muted">{t('storefront.settings.description', 'Manage your public landing page sections and appearance here.')}</p>
             {renderContent()}
           </div>

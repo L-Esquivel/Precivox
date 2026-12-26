@@ -105,6 +105,211 @@ const SectionEditor = ({ section, onClose, onSave }) => {
             </Form.Group>
           </>
         );
+      case 'contact':
+        return (
+          <>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.title', 'Título')}</Form.Label>
+              <Form.Control
+                type="text"
+                name="title"
+                value={content.title || ''}
+                onChange={handleContentChange}
+                placeholder="Contáctanos"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.subtitle', 'Subtítulo')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                name="subtitle"
+                value={content.subtitle || ''}
+                onChange={handleContentChange}
+                placeholder="Estamos aquí para ayudarte"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.address', 'Dirección')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                name="address"
+                value={content.address || ''}
+                onChange={handleContentChange}
+                placeholder="Calle 123 #45-67, Ciudad"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.phone', 'Teléfono')}</Form.Label>
+              <Form.Control
+                type="tel"
+                name="phone"
+                value={content.phone || ''}
+                onChange={handleContentChange}
+                placeholder="+57 300 000 0000"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.email', 'Correo Electrónico')}</Form.Label>
+              <Form.Control
+                type="email"
+                name="email"
+                value={content.email || ''}
+                onChange={handleContentChange}
+                placeholder="contacto@negocio.com"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.whatsapp', 'WhatsApp')}</Form.Label>
+              <Form.Control
+                type="tel"
+                name="whatsapp"
+                value={content.whatsapp || ''}
+                onChange={handleContentChange}
+                placeholder="+57 300 000 0000"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.instagram', 'Instagram')}</Form.Label>
+              <Form.Control
+                type="text"
+                name="instagram"
+                value={content.instagram || ''}
+                onChange={handleContentChange}
+                placeholder="@negocio"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.contact.facebook', 'Facebook')}</Form.Label>
+              <Form.Control
+                type="text"
+                name="facebook"
+                value={content.facebook || ''}
+                onChange={handleContentChange}
+                placeholder="negocio"
+              />
+            </Form.Group>
+          </>
+        );
+      case 'gallery':
+        return (
+          <>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.gallery.title', 'Título')}</Form.Label>
+              <Form.Control
+                type="text"
+                name="title"
+                value={content.title || ''}
+                onChange={handleContentChange}
+                placeholder="Galería de Productos"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.gallery.subtitle', 'Subtítulo')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                name="subtitle"
+                value={content.subtitle || ''}
+                onChange={handleContentChange}
+                placeholder="Nuestros mejores productos"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.gallery.image', 'Imagen de Galería')}</Form.Label>
+              {imagePreview && (
+                <div className="mb-2">
+                  <img src={imagePreview} alt={t('storefront.editor.image_preview', 'Image Preview')} className="img-thumbnail" style={{ maxHeight: '150px' }} />
+                </div>
+              )}
+              <Form.Control
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+              />
+              <Form.Text className="text-muted">
+                {t('storefront.editor.image_help', 'Recommended size: 1920x1080px.')}
+              </Form.Text>
+            </Form.Group>
+          </>
+        );
+      case 'about_us':
+        return (
+          <>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.about.title', 'Título')}</Form.Label>
+              <Form.Control
+                type="text"
+                name="title"
+                value={content.title || ''}
+                onChange={handleContentChange}
+                placeholder="Sobre Nosotros"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.about.subtitle', 'Subtítulo')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                name="subtitle"
+                value={content.subtitle || ''}
+                onChange={handleContentChange}
+                placeholder="Somos un negocio familiar..."
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.about.body', 'Descripción')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={4}
+                name="body"
+                value={content.body || ''}
+                onChange={handleContentChange}
+                placeholder="Cuéntanos sobre tu negocio, tu historia y qué te hace especial."
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.about.image', 'Imagen')}</Form.Label>
+              {imagePreview && (
+                <div className="mb-2">
+                  <img src={imagePreview} alt={t('storefront.editor.image_preview', 'Image Preview')} className="img-thumbnail" style={{ maxHeight: '150px' }} />
+                </div>
+              )}
+              <Form.Control
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+              />
+            </Form.Group>
+          </>
+        );
+      case 'text_block':
+        return (
+          <>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.text.title', 'Título')}</Form.Label>
+              <Form.Control
+                type="text"
+                name="title"
+                value={content.title || ''}
+                onChange={handleContentChange}
+                placeholder="Título de la sección"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{t('storefront.editor.text.body', 'Contenido')}</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={4}
+                name="body"
+                value={content.body || ''}
+                onChange={handleContentChange}
+                placeholder="Escribe el contenido de esta sección..."
+              />
+            </Form.Group>
+          </>
+        );
       // Add cases for other section types here in the future
       default:
         return <p>{t('storefront.editor.no_fields', 'This section type has no editable fields yet.')}</p>;
