@@ -45,8 +45,12 @@ const StorefrontSettings = () => {
     // Build the public URL if we have a slug or tenant_id
     const slug = getTenantSlug();
     if (slug) {
-      const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || window.location.origin.replace('admin', 'storefront');
-      setPublicUrl(`${storefrontUrl}/tienda/${slug}`);
+      const configuredUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL;
+      const currentHost = window.location.hostname;
+      const currentProtocol = window.location.protocol;
+      const fallbackUrl = `${currentProtocol}//${currentHost}`;
+      const storefrontUrl = configuredUrl || fallbackUrl;
+      setPublicUrl(`${storefrontUrl.replace(/\/$/, '')}/tienda/${slug}`);
     }
 
     fetchSections();
@@ -105,40 +109,65 @@ const StorefrontSettings = () => {
       });
       return;
     }
-    const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || window.location.origin.replace('admin', 'storefront');
-    const liveUrl = `${storefrontUrl}/tienda/${slug}`;
 
-    // Método 1: Intentar abrir en nueva pestaña con enlace directo (menos propenso a bloqueo de popups)
-    const link = document.createElement('a');
-    link.href = liveUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Construir la URL de la tienda pública
+    const configuredUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL;
+    const currentHost = window.location.hostname;
+    const currentProtocol = window.location.protocol;
+    const fallbackUrl = `${currentProtocol}//${currentHost}`;
+    const storefrontUrl = configuredUrl || fallbackUrl;
+    const liveUrl = `${storefrontUrl.replace(/\/$/, '')}/tienda/${slug}`;
 
-    // Método 2: Mostrar SweetAlert con la URL para copiar como respaldo
-    setTimeout(() => {
+    // Evitar abrir la misma página actual
+    if (liveUrl === window.location.href) {
       Swal.fire({
-        icon: 'info',
-        title: 'Tu Tienda Pública',
-        html: `
-          <div style="text-align: left;">
-            <p><strong>URL:</strong> ${liveUrl}</p>
-            <small>Si la página no se abrió, copia esta URL y pégala en tu navegador.</small>
-          </div>
-        `,
-        showCancelButton: true,
-        confirmButtonText: 'Copiar URL',
-        cancelButtonText: 'Cerrar'
-      }).then((result) => {
-        if (result.isConfirmed) {
-          navigator.clipboard.writeText(liveUrl).then(() => {
-            Swal.fire({ icon: 'success', title: 'Copiado', text: 'URL copiada al portapapeles', timer: 1500, showConfirmButton: false });
-          });
-        }
+        icon: 'error',
+        title: 'URL incorrecta',
+        text: 'La URL generada apunta al mismo panel de administración. Por favor, configura la variable VITE_PUBLIC_STOREFRONT_URL con la URL de tu storefront público.',
+        confirmButtonText: 'Entendido'
       });
-    }, 300);
+      return;
+    }
+
+    // Intentar abrir en nueva pestaña
+    try {
+      const link = document.createElement('a');
+      link.href = liveUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (e) {
+      console.error('Error opening storefront:', e);
+    }
+
+    // Mostrar SweetAlert con la URL para verificar y copiar
+    Swal.fire({
+      icon: 'info',
+      title: 'Tu Tienda Pública',
+      html: `
+        <div style="text-align: left; font-family: system-ui, sans-serif;">
+          <p><strong>URL generada:</strong></p>
+          <div style="background: #f3f4f6; padding: 12px; border-radius: 6px; font-family: monospace; font-size: 13px; word-break: break-all; margin: 8px 0;">
+            ${liveUrl}
+          </div>
+          <p style="font-size: 12px; color: #6b7280; margin: 0;">
+            Si la página no se abrió automáticamente, copia esta URL y pégala en tu navegador.
+          </p>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Copiar URL',
+      cancelButtonText: 'Cerrar',
+      confirmButtonColor: '#667eea'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        navigator.clipboard.writeText(liveUrl).then(() => {
+          Swal.fire({ icon: 'success', title: 'Copiado', text: 'URL copiada al portapapeles', timer: 1500, showConfirmButton: false });
+        });
+      }
+    });
   };
 
   const handleToggleVisibility = async (section) => {
