@@ -107,7 +107,38 @@ const StorefrontSettings = () => {
     }
     const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || window.location.origin.replace('admin', 'storefront');
     const liveUrl = `${storefrontUrl}/tienda/${slug}`;
-    window.open(liveUrl, '_blank');
+
+    // Método 1: Intentar abrir en nueva pestaña con enlace directo (menos propenso a bloqueo de popups)
+    const link = document.createElement('a');
+    link.href = liveUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Método 2: Mostrar SweetAlert con la URL para copiar como respaldo
+    setTimeout(() => {
+      Swal.fire({
+        icon: 'info',
+        title: 'Tu Tienda Pública',
+        html: `
+          <div style="text-align: left;">
+            <p><strong>URL:</strong> ${liveUrl}</p>
+            <small>Si la página no se abrió, copia esta URL y pégala en tu navegador.</small>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Copiar URL',
+        cancelButtonText: 'Cerrar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          navigator.clipboard.writeText(liveUrl).then(() => {
+            Swal.fire({ icon: 'success', title: 'Copiado', text: 'URL copiada al portapapeles', timer: 1500, showConfirmButton: false });
+          });
+        }
+      });
+    }, 300);
   };
 
   const handleToggleVisibility = async (section) => {
