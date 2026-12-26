@@ -17,6 +17,11 @@ const StorefrontSettings = () => {
   const [editingSection, setEditingSection] = useState(null);
   const [publicUrl, setPublicUrl] = useState('');
 
+  // Helper to get tenant slug from user object or fallback
+  const getTenantSlug = () => {
+    return user?.tenant_slug || user?.tenant_id?.toString() || '';
+  };
+
   // Store the original sections order to revert on API error
   useEffect(() => {
     const fetchSections = async () => {
@@ -37,15 +42,15 @@ const StorefrontSettings = () => {
       }
     };
 
-    // Build the public URL if we have a slug
-    const slug = user?.tenant_slug;
+    // Build the public URL if we have a slug or tenant_id
+    const slug = getTenantSlug();
     if (slug) {
       const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || window.location.origin.replace('admin', 'storefront');
       setPublicUrl(`${storefrontUrl}/tienda/${slug}`);
     }
 
     fetchSections();
-  }, [t, user]); // t is a stable function, but it's good practice to include it.
+  }, [t, user]);
 
   const handleCreateSection = async (sectionType) => {
     try {
@@ -90,17 +95,17 @@ const StorefrontSettings = () => {
   };
 
   const handleViewLive = () => {
-    const slug = user?.tenant_slug;
+    const slug = getTenantSlug();
     if (!slug) {
       Swal.fire({
         icon: 'warning',
-        title: 'Sin slug configurado',
-        text: 'Este tenant aún no tiene un identificador de URL. Contacta al superadministrador.',
+        title: 'Sin identificador de tienda',
+        text: 'No se pudo obtener el identificador de tu tienda. Contacta al superadministrador para que asigne un slug a tu tenant.',
         confirmButtonText: 'Entendido'
       });
       return;
     }
-    const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || 'http://localhost:5174';
+    const storefrontUrl = import.meta.env.VITE_PUBLIC_STOREFRONT_URL || window.location.origin.replace('admin', 'storefront');
     const liveUrl = `${storefrontUrl}/tienda/${slug}`;
     window.open(liveUrl, '_blank');
   };
@@ -215,7 +220,7 @@ const StorefrontSettings = () => {
           <div className="card-header d-flex justify-content-between align-items-center">
             <h3 className="mb-0">{t('storefront.settings.title', 'Storefront Settings')}</h3>
             <div>
-              <Button variant="outline-secondary" size="sm" className="me-2" onClick={handleViewLive} disabled={!user?.tenant_slug}>
+              <Button variant="outline-secondary" size="sm" className="me-2" onClick={handleViewLive}>
                 {t('storefront.settings.viewLive', 'View Live Page')}
               </Button>
               <button className="btn btn-primary btn-sm" onClick={() => setShowAddModal(true)}>
