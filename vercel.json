@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/tienda/:slug",
+      "destination": "/storefront-app/index.html"
+    },
+    {
+      "source": "/((?!api/|storefront-app/|static/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
