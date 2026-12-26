@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { tenantsAPI } from '../../services/tenantsService';
 import Swal from 'sweetalert2/dist/sweetalert2.js';
 import 'sweetalert2/dist/sweetalert2.css';
+import TenantUserModal from './TenantUserModal';
 import './TenantsList.css';
 
 // List of customizable modules. This should match the Sidebar modules.
@@ -200,6 +201,10 @@ const TenantsList = () => {
   const [error, setError] = useState('');
   const [editingTenant, setEditingTenant] = useState(null);
   const [isAddingTenant, setIsAddingTenant] = useState(false);
+  const [tenantUsers, setTenantUsers] = useState([]);
+  const [selectedTenantForUsers, setSelectedTenantForUsers] = useState(null);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
 
   const fetchTenants = useCallback(async () => {
     try {
@@ -218,6 +223,48 @@ const TenantsList = () => {
   useEffect(() => {
     fetchTenants();
   }, [fetchTenants]);
+
+  const fetchTenantUsers = async (tenantId) => {
+    try {
+      const users = await tenantsAPI.getUsers(tenantId);
+      setTenantUsers(users);
+      setSelectedTenantForUsers(tenants.find(t => t.id_tenant === tenantId) || null);
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: 'Oops...', text: t('tenants.errors.load_users') });
+    }
+  };
+
+  const handleManageUsers = (tenant) => {
+    fetchTenantUsers(tenant.id_tenant);
+  };
+
+  const handleDeleteUser = async (userId) => {
+    const result = await Swal.fire({
+      title: t('tenants.delete_user_confirm_title'),
+      text: t('tenants.delete_user_confirm_text'),
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: t('common.delete'),
+      cancelButtonText: t('common.cancel')
+    });
+    if (result.isConfirmed) {
+      try {
+        await tenantsAPI.deleteUser(selectedTenantForUsers.id_tenant, userId);
+        setTenantUsers(prev => prev.filter(u => u.id_usuario !== userId));
+        Swal.fire({ icon: 'success', title: t('common.delete'), showConfirmButton: false, timer: 1500 });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Oops...', text: t('tenants.errors.delete_user') });
+      }
+    }
+  };
+
+  const handleSaveUser = async () => {
+    if (selectedTenantForUsers) {
+      fetchTenantUsers(selectedTenantForUsers.id_tenant);
+    }
+  };
 
   const handleDelete = (tenant) => {
     Swal.fire({
@@ -261,6 +308,7 @@ const TenantsList = () => {
               <th>{t('tenants.table.name')}</th>
               <th>{t('tenants.table.slug')}</th>
               <th>{t('tenants.table.status')}</th>
+              <th>{t('tenants.table.users')}</th>
               <th className="text-end">{t('common.actions')}</th>
             </tr>
           </thead>
@@ -276,9 +324,15 @@ const TenantsList = () => {
                     {tenant?.activo ? t('tenants.status.active') : t('tenants.status.inactive')}
                   </span>
                 </td>
+                <td className="text-center">
+                  <span className="user-count-badge">{tenantUsers.filter(u => u.tenant_id === tenant.id_tenant).length}</span>
+                </td>
                 <td className="actions-cell">
                   <button className="btn btn-sm btn-outline-secondary" onClick={() => setEditingTenant(tenant)} title={t('tenants.customize_modules')}>
                     {t('tenants.actions.customize')}
+                  </button>
+                  <button className="btn btn-sm btn-outline-primary" onClick={() => handleManageUsers(tenant)} title={t('tenants.actions.manage_users')}>
+                    {t('tenants.actions.manage_users')}
                   </button>
                   <button className="btn btn-sm btn-outline-primary" disabled title={t('tenants.edit_tenant')}>
                     {t('common.edit')}
@@ -305,6 +359,81 @@ const TenantsList = () => {
         <CreateTenantModal
           onClose={() => setIsAddingTenant(false)}
           onSaveSuccess={fetchTenants}
+        />
+      )}
+
+      {selectedTenantForUsers && (
+        <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">
+                  {t('tenants.users_title', { tenantName: selectedTenantForUsers.nombre })}
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setSelectedTenantForUsers(null)}></button>
+              </div>
+              <div className="modal-body">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => { setEditingUser(null); setShowUserModal(true); }}
+                  >
+                    {t('tenants.add_user_btn')}
+                  </button>
+                </div>
+                {tenantUsers.length > 0 ? (
+                  <table className="table table-sm table-bordered">
+                    <thead>
+                      <tr>
+                        <th>{t('usersList.table.name')}</th>
+                        <th>{t('usersList.table.email')}</th>
+                        <th>{t('usersList.table.role')}</th>
+                        <th className="text-end">{t('common.actions')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tenantUsers.map(user => (
+                        <tr key={user.id_usuario}>
+                          <td>{user.nombre}</td>
+                          <td>{user.email}</td>
+                          <td><span className={`role-badge role-${user.rol}`}>{user.rol}</span></td>
+                          <td className="actions-cell">
+                            <button className="btn btn-sm btn-outline-primary" onClick={() => { setEditingUser(user); setShowUserModal(true); }} title={t('common.edit')}>
+                              {t('common.edit')}
+                            </button>
+                            <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteUser(user.id_usuario)} title={t('common.delete')}>
+                              {t('common.delete')}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="text-center text-muted py-3">
+                    {t('tenants.no_users')} <br />
+                    <button className="btn btn-sm btn-primary mt-2" onClick={() => { setEditingUser(null); setShowUserModal(true); }}>
+                      {t('tenants.add_user_btn')}
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-secondary" onClick={() => setSelectedTenantForUsers(null)}>
+                  {t('common.close')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showUserModal && selectedTenantForUsers && (
+        <TenantUserModal
+          tenant={selectedTenantForUsers}
+          user={editingUser}
+          onClose={() => setShowUserModal(false)}
+          onSaveSuccess={handleSaveUser}
         />
       )}
     </div>

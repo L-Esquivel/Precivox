@@ -94,5 +94,72 @@ export const tenantsAPI = {
     } catch (error) {
       throw error;
     }
+  },
+
+  // --- Tenant User Management (Super Admin) ---
+
+  async getUsers(id) {
+    try {
+      const response = await fetch(`${API_URL}/${id}/usuarios`, { credentials: 'include' });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Error fetching tenant users');
+      }
+      return await response.json();
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  async createUser(id, data) {
+    try {
+      const response = await fetch(`${API_URL}/${id}/usuarios`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Error creating user');
+      }
+      return responseData;
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  async updateUser(id, userId, data) {
+    try {
+      const response = await fetch(`${API_URL}/${id}/usuarios/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Error updating user');
+      }
+      return responseData;
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  async deleteUser(id, userId) {
+    try {
+      const response = await fetch(`${API_URL}/${id}/usuarios/${userId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Error deleting user');
+      }
+      return responseData;
+    } catch (error) {
+      throw error;
+    }
   }
 };

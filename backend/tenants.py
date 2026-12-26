@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, current_app, request
 from flask_login import login_required
 from db import get_db
 from psycopg2.extras import DictCursor
-from utils import superadmin_required
+from utils import superadmin_required, csrf_required
 from werkzeug.security import generate_password_hash
 
 tenants_bp = Blueprint("tenants_bp", __name__, url_prefix="/tenants")
@@ -150,6 +150,176 @@ def get_tenant_modules(tenant_id):
     except Exception as e:
         current_app.logger.error(f"Error en get_tenant_modules: {e}")
         return jsonify({"error": "Error fetching tenant modules"}), 500
+
+@tenants_bp.route("/<int:tenant_id>/usuarios", methods=["GET"])
+@login_required
+@superadmin_required
+def get_tenant_users(tenant_id):
+    """
+    Returns all users belonging to a specific tenant.
+    Only accessible by Super Admin.
+    """
+    conn = get_db()
+    try:
+        with conn.cursor(cursor_factory=DictCursor) as cursor:
+            cursor.execute(
+                "SELECT id_usuario, nombre, email, telefono, direccion, rol, fecha_registro FROM usuarios WHERE tenant_id = %s ORDER BY nombre ASC",
+                (tenant_id,)
+            )
+            users = [dict(row) for row in cursor.fetchall()]
+            return jsonify(users)
+    except Exception as e:
+        current_app.logger.error(f"Error en get_tenant_users: {e}")
+        return jsonify({"error": "Error fetching tenant users"}), 500
+
+
+@tenants_bp.route("/<int:tenant_id>/usuarios", methods=["POST"])
+@login_required
+@superadmin_required
+@csrf_required
+def create_tenant_user(tenant_id):
+    """
+    Creates a new user for a specific tenant.
+    Only accessible by Super Admin. Can assign any role: admin, empleado, cliente.
+    """
+    data = request.json
+    nombre = data.get("nombre")
+    email = data.get("email")
+    password = data.get("password")
+    rol = data.get("rol", "cliente")
+    telefono = data.get("telefono")
+    direccion = data.get("direccion")
+
+    if not nombre or not email or not password:
+        return jsonify({"error": "Nombre, correo y contraseña son requeridos"}), 400
+
+    if rol not in ('admin', 'empleado', 'cliente'):
+        return jsonify({"error": "Rol no válido"}), 400
+
+    conn = get_db()
+    try:
+        with conn.cursor(cursor_factory=DictCursor) as cursor:
+            # Verify tenant exists
+            cursor.execute("SELECT id_tenant FROM tenants WHERE id_tenant = %s", (tenant_id,))
+            if not cursor.fetchone():
+                return jsonify({"error": "Tenant not found"}), 404
+
+            # Check email uniqueness across platform
+            cursor.execute("SELECT id_usuario FROM usuarios WHERE email = %s", (email,))
+            if cursor.fetchone():
+                return jsonify({"error": "Email already registered"}), 409
+
+            hashed_pw = generate_password_hash(password)
+            cursor.execute("""
+                INSERT INTO usuarios (nombre, email, password, telefono, direccion, rol, tenant_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id_usuario, nombre, email, rol
+            """, (nombre, email, hashed_pw, telefono, direccion, rol, tenant_id))
+            new_user = cursor.fetchone()
+            conn.commit()
+            register_log(f"Superadmin created user {email} for tenant {tenant_id}")
+            return jsonify(dict(new_user)), 201
+    except Exception as e:
+        conn.rollback()
+        current_app.logger.error(f"Error en create_tenant_user: {e}", exc_info=True)
+        return jsonify({"error": "Error creating user"}), 500
+
+
+@tenants_bp.route("/<int:tenant_id>/usuarios/<int:user_id>", methods=["PUT"])
+@login_required
+@superadmin_required
+@csrf_required
+def update_tenant_user(tenant_id, user_id):
+    """
+    Updates a user belonging to a specific tenant.
+    Only accessible by Super Admin.
+    """
+    data = request.json
+    nombre = data.get("nombre")
+    email = data.get("email")
+    telefono = data.get("telefono")
+    direccion = data.get("direccion")
+    rol = data.get("rol")
+    password = data.get("password")
+
+    if rol is not None and rol not in ('admin', 'empleado', 'cliente'):
+        return jsonify({"error": "Rol no válido"}), 400
+
+    conn = get_db()
+    try:
+        with conn.cursor(cursor_factory=DictCursor) as cursor:
+            # Verify user exists and belongs to this tenant
+            cursor.execute("SELECT id_usuario FROM usuarios WHERE id_usuario = %s AND tenant_id = %s", (user_id, tenant_id))
+            if not cursor.fetchone():
+                return jsonify({"error": "User not found in this tenant"}), 404
+
+            # Check email uniqueness if changing
+            if email:
+                cursor.execute("SELECT id_usuario FROM usuarios WHERE email = %s AND id_usuario != %s", (email, user_id))
+                if cursor.fetchone():
+                    return jsonify({"error": "Email already registered"}), 409
+
+            update_fields = []
+            update_values = []
+            if nombre is not None:
+                update_fields.append("nombre = %s")
+                update_values.append(nombre)
+            if email is not None:
+                update_fields.append("email = %s")
+                update_values.append(email)
+            if telefono is not None:
+                update_fields.append("telefono = %s")
+                update_values.append(telefono)
+            if direccion is not None:
+                update_fields.append("direccion = %s")
+                update_values.append(direccion)
+            if rol is not None:
+                update_fields.append("rol = %s")
+                update_values.append(rol)
+            if password is not None:
+                update_fields.append("password = %s")
+                update_values.append(generate_password_hash(password))
+
+            if not update_fields:
+                return jsonify({"error": "No fields to update"}), 400
+
+            update_values.append(user_id)
+            query = f"UPDATE usuarios SET {', '.join(update_fields)} WHERE id_usuario = %s"
+            cursor.execute(query, tuple(update_values))
+            conn.commit()
+            register_log(f"Superadmin updated user {user_id} in tenant {tenant_id}")
+            return jsonify({"message": "User updated successfully"})
+    except Exception as e:
+        conn.rollback()
+        current_app.logger.error(f"Error en update_tenant_user: {e}", exc_info=True)
+        return jsonify({"error": "Error updating user"}), 500
+
+
+@tenants_bp.route("/<int:tenant_id>/usuarios/<int:user_id>", methods=["DELETE"])
+@login_required
+@superadmin_required
+@csrf_required
+def delete_tenant_user(tenant_id, user_id):
+    """
+    Deletes a user belonging to a specific tenant.
+    Only accessible by Super Admin.
+    """
+    conn = get_db()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT id_usuario FROM usuarios WHERE id_usuario = %s AND tenant_id = %s", (user_id, tenant_id))
+            if not cursor.fetchone():
+                return jsonify({"error": "User not found in this tenant"}), 404
+
+            cursor.execute("DELETE FROM usuarios WHERE id_usuario = %s AND tenant_id = %s", (user_id, tenant_id))
+            conn.commit()
+            register_log(f"Superadmin deleted user {user_id} from tenant {tenant_id}")
+            return jsonify({"message": "User deleted successfully"})
+    except Exception as e:
+        conn.rollback()
+        current_app.logger.error(f"Error en delete_tenant_user: {e}", exc_info=True)
+        return jsonify({"error": "Error deleting user"}), 500
+
 
 @tenants_bp.route("/<int:tenant_id>/modules", methods=["PUT"])
 @login_required
